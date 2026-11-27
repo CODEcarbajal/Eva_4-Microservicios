@@ -5,16 +5,8 @@
   },
   "variable": [
     {
-      "key": "clienteUrl",
-      "value": "http://localhost:8081"
-    },
-    {
-      "key": "platoUrl",
-      "value": "http://localhost:8082"
-    },
-    {
-      "key": "pedidoUrl",
-      "value": "http://localhost:8083"
+      "key": "gatewayUrl",
+      "value": "http://localhost:8080"
     }
   ],
   "item": [
@@ -28,7 +20,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{clienteUrl}}/api/clientes",
+        "url": "{{gatewayUrl}}/api/clientes",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellidos\": \"Perez\",\n  \"telefono\": \"987654321\",\n  \"direccion\": \"Lima\",\n  \"estado\": \"A\"\n}",
@@ -57,7 +49,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{clienteUrl}}/api/clientes"
+        "url": "{{gatewayUrl}}/api/clientes"
       },
       "event": [
         {
@@ -76,7 +68,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{clienteUrl}}/api/clientes/{{clienteId}}"
+        "url": "{{gatewayUrl}}/api/clientes/{{clienteId}}"
       },
       "event": [
         {
@@ -100,7 +92,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{clienteUrl}}/api/clientes/{{clienteId}}",
+        "url": "{{gatewayUrl}}/api/clientes/{{clienteId}}",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nombre\": \"Actualizado\",\n  \"apellidos\": \"Perez\",\n  \"telefono\": \"987654321\",\n  \"direccion\": \"Lima\",\n  \"estado\": \"A\"\n}",
@@ -133,7 +125,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{clienteUrl}}/api/clientes",
+        "url": "{{gatewayUrl}}/api/clientes",
         "body": {
           "mode": "raw",
           "raw": "{}",
@@ -166,7 +158,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{platoUrl}}/api/platos",
+        "url": "{{gatewayUrl}}/api/platos",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nombre\": \"Ceviche\",\n  \"descripcion\": \"Pescado fresco\",\n  \"precio\": 25.5,\n  \"categoria\": \"Fondos\",\n  \"estado\": \"A\"\n}",
@@ -195,7 +187,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{platoUrl}}/api/platos"
+        "url": "{{gatewayUrl}}/api/platos"
       },
       "event": [
         {
@@ -214,7 +206,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{platoUrl}}/api/platos/{{platoId}}"
+        "url": "{{gatewayUrl}}/api/platos/{{platoId}}"
       },
       "event": [
         {
@@ -238,7 +230,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{platoUrl}}/api/platos/{{platoId}}",
+        "url": "{{gatewayUrl}}/api/platos/{{platoId}}",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"nombre\": \"Actualizado\",\n  \"descripcion\": \"Pescado fresco\",\n  \"precio\": 25.5,\n  \"categoria\": \"Fondos\",\n  \"estado\": \"A\"\n}",
@@ -271,7 +263,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{platoUrl}}/api/platos",
+        "url": "{{gatewayUrl}}/api/platos",
         "body": {
           "mode": "raw",
           "raw": "{}",
@@ -304,7 +296,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{pedidoUrl}}/api/pedidos",
+        "url": "{{gatewayUrl}}/api/pedidos",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"fecha\": \"2026-11-04\",\n  \"idCliente\": \"{{clienteId}}\",\n  \"detalles\": [\n    {\n      \"idPlato\": \"{{platoId}}\",\n      \"cantidad\": 2,\n      \"precio\": 25.5\n    }\n  ]\n}",
@@ -333,7 +325,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{pedidoUrl}}/api/pedidos"
+        "url": "{{gatewayUrl}}/api/pedidos"
       },
       "event": [
         {
@@ -352,7 +344,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{pedidoUrl}}/api/pedidos/{{pedidoId}}"
+        "url": "{{gatewayUrl}}/api/pedidos/{{pedidoId}}"
       },
       "event": [
         {
@@ -361,6 +353,32 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar cliente del pedido con OpenFeign",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/pedidos/{{pedidoId}}/cliente"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Datos del cliente asociado al pedido\", () => {",
+              "  const cliente = pm.response.json();",
+              "  pm.expect(cliente.id).to.eql(Number(pm.collectionVariables.get(\"clienteId\")));",
+              "  pm.expect(cliente.nombre).to.eql(\"Actualizado\");",
+              "  pm.expect(cliente.apellidos).to.eql(\"Perez\");",
+              "  pm.expect(cliente.estado).to.eql(\"A\");",
+              "});"
             ]
           }
         }
@@ -376,7 +394,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{pedidoUrl}}/api/pedidos/{{pedidoId}}",
+        "url": "{{gatewayUrl}}/api/pedidos/{{pedidoId}}",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"fecha\": \"2026-11-04\",\n  \"idCliente\": \"{{clienteId}}\",\n  \"detalles\": [\n    {\n      \"idPlato\": \"{{platoId}}\",\n      \"cantidad\": 2,\n      \"precio\": 25.5\n    }\n  ],\n  \"estado\": \"EN_PREPARACION\"\n}",
@@ -409,7 +427,7 @@
             "value": "application/json"
           }
         ],
-        "url": "{{pedidoUrl}}/api/pedidos",
+        "url": "{{gatewayUrl}}/api/pedidos",
         "body": {
           "mode": "raw",
           "raw": "{}",
@@ -437,7 +455,7 @@
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{pedidoUrl}}/api/pedidos/{{pedidoId}}"
+        "url": "{{gatewayUrl}}/api/pedidos/{{pedidoId}}"
       },
       "event": [
         {
@@ -456,7 +474,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{pedidoUrl}}/api/pedidos/{{pedidoId}}"
+        "url": "{{gatewayUrl}}/api/pedidos/{{pedidoId}}"
       },
       "event": [
         {
@@ -475,7 +493,7 @@
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{platoUrl}}/api/platos/{{platoId}}"
+        "url": "{{gatewayUrl}}/api/platos/{{platoId}}"
       },
       "event": [
         {
@@ -494,7 +512,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{platoUrl}}/api/platos/{{platoId}}"
+        "url": "{{gatewayUrl}}/api/platos/{{platoId}}"
       },
       "event": [
         {
@@ -513,7 +531,7 @@
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{clienteUrl}}/api/clientes/{{clienteId}}"
+        "url": "{{gatewayUrl}}/api/clientes/{{clienteId}}"
       },
       "event": [
         {
@@ -532,7 +550,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{clienteUrl}}/api/clientes/{{clienteId}}"
+        "url": "{{gatewayUrl}}/api/clientes/{{clienteId}}"
       },
       "event": [
         {

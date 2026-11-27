@@ -1,11 +1,17 @@
 package com.tecsup.services;
 
+import com.tecsup.client.ClienteFeignClient;
+import com.tecsup.dto.ClienteResumenDTO;
 import com.tecsup.dto.PedidoDTO;
 import com.tecsup.exception.ResourceNotFoundException;
 import com.tecsup.model.DetallePedido;
 import com.tecsup.model.Pedido;
 import com.tecsup.repository.PedidoRepository;
+import feign.FeignException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -15,9 +21,14 @@ import java.util.List;
 @Transactional
 public class PedidoService {
     private final PedidoRepository repository;
+    private final ClienteFeignClient clienteFeignClient;
+    private final CircuitBreaker clienteCircuitBreaker;
 
-    public PedidoService(PedidoRepository repository) {
+    public PedidoService(PedidoRepository repository, ClienteFeignClient clienteFeignClient,
+                         CircuitBreaker clienteCircuitBreaker) {
         this.repository = repository;
+        this.clienteFeignClient = clienteFeignClient;
+        this.clienteCircuitBreaker = clienteCircuitBreaker;
     }
 
     @Transactional(readOnly = true)
@@ -27,6 +38,23 @@ public class PedidoService {
     public Pedido obtener(Long id) {
         return repository.findById(id).orElseThrow(
             () -> new ResourceNotFoundException("Pedido no encontrado con id: " + id));
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public ClienteResumenDTO obtenerCliente(Long idPedido) {
+        Long idCliente = obtener(idPedido).getIdCliente();
+        try {
+            return clienteCircuitBreaker.executeSupplier(() -> clienteFeignClient.obtener(idCliente));
+        } catch (FeignException.NotFound ex) {
+            throw new ResourceNotFoundException("Cliente no encontrado con id: " + idCliente);
+        } catch (FeignException | CallNotPermittedException ex) {
+            return clienteNoDisponible(idCliente);
+        }
+    }
+
+    private ClienteResumenDTO clienteNoDisponible(Long idCliente) {
+        return new ClienteResumenDTO(idCliente, null, null, null, false,
+            "Datos del cliente temporalmente no disponibles");
     }
 
     public Pedido guardar(PedidoDTO dto) {

@@ -1,5 +1,6 @@
 package com.tecsup.controller;
 
+import com.tecsup.dto.ClienteResumenDTO;
 import com.tecsup.dto.PedidoDTO;
 import com.tecsup.model.Pedido;
 import com.tecsup.services.PedidoService;
@@ -19,6 +20,11 @@ public class PedidoController {
 
     @GetMapping("/{id}")
     public Pedido buscar(@PathVariable Long id) { return service.obtener(id); }
+
+    @GetMapping("/{id}/cliente")
+    public ClienteResumenDTO obtenerCliente(@PathVariable Long id) {
+        return service.obtenerCliente(id);
+    }
 
     @PostMapping
     public ResponseEntity<Pedido> guardar(@Valid @RequestBody PedidoDTO dto) {

@@ -10,3 +10,14 @@ spring:
     password: ${DB_PASSWORD:}
   jpa:
     open-in-view: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          cliente-service:
+            connectTimeout: 2000
+            readTimeout: 3000
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
